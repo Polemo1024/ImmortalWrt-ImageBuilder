@@ -105,6 +105,18 @@ if echo "$PACKAGES" | grep -q "luci-app-ssr-plus"; then
 else
     echo "⚪️ 未选择 luci-app-ssr-plus"
 fi
+# ============ 本地预置插件（不入任何 feed，直接进 packages/）============
+# 说明：local-packages 目录由工作流挂载进来，内含 Architecture: all 的 ipk
+# 未挂载或目录为空时自动跳过，避免影响其他未挂载该目录的工作流
+LOCAL_PKG_DIR="/home/build/immortalwrt/local-packages"
+if [ -d "$LOCAL_PKG_DIR" ] && ls "$LOCAL_PKG_DIR"/*.ipk >/dev/null 2>&1; then
+  mkdir -p /home/build/immortalwrt/packages
+  cp -f "$LOCAL_PKG_DIR"/*.ipk /home/build/immortalwrt/packages/
+  echo "✅ 本地插件已注入 packages/: $(ls "$LOCAL_PKG_DIR"/*.ipk | wc -l) 个"
+  PACKAGES="$PACKAGES luci-app-poweroffdevice luci-i18n-poweroffdevice-zh-cn luci-app-netwizard luci-i18n-netwizard-zh-cn"
+else
+  echo "⚪️ 未找到 local-packages/*.ipk，跳过本地插件"
+fi
 # 构建镜像
 echo "$(date '+%Y-%m-%d %H:%M:%S') - Building image with the following packages:"
 echo "$PACKAGES"
