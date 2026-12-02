@@ -139,11 +139,50 @@ jobs:
           path: |
             *.img.gz
 
+  # build_installer_iso:
+  #   runs-on: ubuntu-22.04
+  #   needs: build_immortalwrt
+
+  #   steps:
+  #     - name: Download firmware artifact
+  #       uses: actions/download-artifact@v7
+  #       with:
+  #         name: firmware-img
+
+  #     - name: ⏬ 同步 img-installer 项目 准备制作ISO
+  #       run: |
+  #         git clone https://github.com/wukongdaily/img-installer.git
+  #         cd img-installer
+
+  #     - name: Set executable permissions for scripts
+  #       run: |
+  #         chmod +x "${{ github.workspace }}/img-installer/custom.sh"
+  #         chmod +x "${{ github.workspace }}/img-installer/supportFiles/custom/build.sh"
+
+  #     - name: ✅ 制作 ISO
+  #       run: |
+  #         firmware_file=$(ls *squashfs-combined-efi.img.gz)
+  #         cd img-installer
+  #         bash autobuild/autobuild.sh "../$firmware_file"
+
+  #     - name: 🚀 上传 ISO 到 Release
+  #       uses: softprops/action-gh-release@v3
+  #       with:
+  #         tag_name: "Custom-Installer-x86_64-ISO"
+  #         body_path: "${{ github.workspace }}/img-installer/autobuild/info.md"
+  #         files: |
+  #           img-installer/output/custom-installer-x86_64.iso
+  #         token: "${{ secrets.GITHUB_TOKEN }}"
   build_installer_iso:
     runs-on: ubuntu-22.04
     needs: build_immortalwrt
 
     steps:
+      # 检出本仓库，用于读取 local-packages/release-history/release-info.md 作为 Release 说明
+      # 注意顺序：先 checkout 再下载固件 artifact
+      - name: Checkout code
+        uses: actions/checkout@v6
+
       - name: Download firmware artifact
         uses: actions/download-artifact@v7
         with:
@@ -165,11 +204,18 @@ jobs:
           cd img-installer
           bash autobuild/autobuild.sh "../$firmware_file"
 
+      - name: 🕒 生成带时间戳的 Release 标签
+        run: |
+          TAG="Immportalwrt_Custom_$(TZ='Asia/Shanghai' date +%Y%m%d_%H%M%S)"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "本次 Release 标签：$TAG"
+
       - name: 🚀 上传 ISO 到 Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: "Custom-Installer-x86_64-ISO"
-          body_path: "${{ github.workspace }}/img-installer/autobuild/info.md"
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: ${{ env.RELEASE_TAG }}
+          body_path: "${{ github.workspace }}/local-packages/release-history/release-info.md"
           files: |
             img-installer/output/custom-installer-x86_64.iso
           token: "${{ secrets.GITHUB_TOKEN }}"
