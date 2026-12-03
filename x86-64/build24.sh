@@ -67,7 +67,7 @@ PACKAGES="$PACKAGES $CUSTOM_PACKAGES"
 # f2fs-tools 依赖 f2fsck，f2fsck 里才有 resize.f2fs / fsck.f2fs；parted 用于 resizepart 调整分区表
 # losetup / blkid 在 24.10 的 busybox 默认是关闭的，expand-root.sh 的 80-rootfs-resize 需要 losetup
 PACKAGES="$PACKAGES f2fs-tools parted losetup blkid"
-
+#
 # 判断是否需要编译 Docker 插件
 if [ "$INCLUDE_DOCKER" = "yes" ]; then
     PACKAGES="$PACKAGES luci-i18n-dockerman-zh-cn"
@@ -121,21 +121,6 @@ if [ -d "$LOCAL_PKG_DIR" ] && ls "$LOCAL_PKG_DIR"/*.ipk >/dev/null 2>&1; then
 else
   echo "⚪️ 未找到 local-packages/*.ipk，跳过本地插件"
 fi
-#
-# ============ 预置扩容脚本 expand-root.sh → 镜像内 /opt/data/ ============
-# 源文件：local-packages/expand-root.sh（工作流已挂载该目录，无需再改 yml）
-# 落点：files/opt/data/ → 由 make image 的 FILES= 打进 rootfs
-# 权限：网页上传默认 644，这里显式设 755，保证能 ./expand-root.sh 直接跑
-LOCAL_ROOT_SH="$LOCAL_PKG_DIR/expand-root.sh"
-if [ -f "$LOCAL_ROOT_SH" ]; then
-  mkdir -p /home/build/immortalwrt/files/opt/data
-  cp -f "$LOCAL_ROOT_SH" /home/build/immortalwrt/files/opt/data/expand-root.sh
-  chmod 755 /home/build/immortalwrt/files/opt/data/expand-root.sh
-  echo "✅ expand-root.sh 已放入镜像 /opt/data/ ($(wc -c < "$LOCAL_ROOT_SH") bytes)"
-else
-  echo "⚪️ 未找到 local-packages/expand-root.sh，跳过"
-fi
-#
 # 构建镜像
 echo "$(date '+%Y-%m-%d %H:%M:%S') - Building image with the following packages:"
 echo "$PACKAGES"
