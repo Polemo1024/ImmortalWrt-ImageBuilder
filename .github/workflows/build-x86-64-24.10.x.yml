@@ -116,6 +116,12 @@ jobs:
             4G)
               ROOTFS_SIZE=4096
               ;;
+            6G)
+              ROOTFS_SIZE=6144
+              ;;
+            8G)
+              ROOTFS_SIZE=8192
+              ;;
           esac
           echo "ROOTFS_SIZE=$ROOTFS_SIZE" >> $GITHUB_ENV
           include_docker="${{ github.event.inputs.include_docker }}"
